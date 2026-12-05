@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.4;
+ s [shape=circle,label="",width=0.2,fillcolor="#0F172A",color="#0F172A"];
+ l [label="Login (JWT)\naccess token + refresh en cookie httpOnly"];
+ p [label="Panel operativo\nfila en vivo (WebSocket)"];
+ st [label="Selecciona su puesto/estación\ny lo marca disponible"];
+ n [label="Botón «Llamar siguiente»", fillcolor="#FFEDD5", color="#EA580C"];
+ d1 [shape=diamond, label="¿Hay turnos\nen espera?", fillcolor="#FEF9C3", color="#CA8A04"];
+ emp [label="Fila vacía: puesto queda libre", fillcolor="#F1F5F9", color="#64748B"];
+ call [label="Turno pasa a called\n(transacción + SKIP LOCKED)\nse notifica al cliente"];
+ d2 [shape=diamond, label="¿El cliente\nse presenta?", fillcolor="#FEF9C3", color="#CA8A04"];
+ ns [label="Marcar ausente (no_show)\no reencolar", fillcolor="#FEE2E2", color="#DC2626"];
+ ini [label="Iniciar atención\n(in_service)"];
+ fin [label="Finalizar (completed)\nse registra duración real", fillcolor="#DCFCE7", color="#16A34A"];
+ pa [label="Pausar puesto / cancelar turno\n(acciones rápidas)", fillcolor="#F1F5F9", color="#64748B"];
+ m [label="Métricas del día\natenciones · real vs estimado · ausencias", fillcolor="#DBEAFE", color="#2563EB"];
+ s->l->p->st->n->d1; d1->emp [label="no"]; d1->call [label="sí"]; call->d2; d2->ini [label="sí"]; d2->ns [label="no"];
+ ini->fin; fin->n [label="siguiente ciclo", style=dashed]; ns->n [style=dashed]; emp->n [style=dashed];
+ p->pa [style=dashed]; p->m [style=dashed];
+}

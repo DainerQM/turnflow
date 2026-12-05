@@ -1,0 +1,14 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.4;
+ a [label="Cliente carga la pantalla\nGET /public/tickets/{id}  →  snapshot + version N"];
+ b [label="Abrir WebSocket /ws/public/{publicId}"];
+ d1 [shape=diamond, label="¿Conectó?", fillcolor="#FEF9C3", color="#CA8A04"];
+ c [label="Modo LIVE\nrecibe eventos con version incremental", fillcolor="#DCFCE7", color="#16A34A"];
+ d2 [shape=diamond, label="¿version recibida\n= N + 1?", fillcolor="#FEF9C3", color="#CA8A04"];
+ ap [label="Aplicar evento al estado local"];
+ rs [label="Hueco detectado → refetch snapshot", fillcolor="#FFEDD5", color="#EA580C"];
+ p [label="Modo DEGRADADO\npolling cada 5-10 s con backoff", fillcolor="#FEE2E2", color="#DC2626"];
+ rc [label="Reintentos WS con backoff exponencial + jitter\n(1s, 2s, 4s … máx. 30s)", fillcolor="#FEF3C7", color="#D97706"];
+ hb [label="Heartbeat ping/pong cada 25 s\nsin pong → cerrar y reconectar"];
+ a->b->d1; d1->c [label="sí"]; d1->p [label="no"]; c->d2; d2->ap [label="sí"]; d2->rs [label="no"]; rs->c; ap->c [style=dashed];
+ c->hb [style=dashed]; hb->p [label="caída", style=dashed]; p->rc; rc->b [label="reconectado → refetch", style=dashed];
+}

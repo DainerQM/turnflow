@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.4;
+ s [shape=circle,label="",width=0.2,fillcolor="#0F172A",color="#0F172A"];
+ a [label="Abre enlace o escribe\ncódigo corto del local"];
+ b [label="Ve estado del local\n(abierto/cerrado, personas en fila)"];
+ d1 [shape=diamond, label="¿Local abierto\ny aceptando turnos?", fillcolor="#FEF9C3", color="#CA8A04"];
+ x [label="Mensaje: cerrado / en pausa", fillcolor="#FEE2E2", color="#DC2626"];
+ c [label="Elige servicio + escribe\nnombre o alias"];
+ d2 [shape=diamond, label="¿Ya tiene turno\nactivo en este local?", fillcolor="#FEF9C3", color="#CA8A04"];
+ r [label="Redirige a su turno existente"];
+ e [label="POST /public/.../tickets\nrecibe publicId + número (ej. A-014)"];
+ f [label="Pantalla en vivo /t/[publicId]\nnúmero actual · turnos por delante · ETA"];
+ g [label="Conexión WebSocket\n(si falla: polling cada 5-10 s)", fillcolor="#FEF3C7", color="#D97706"];
+ d3 [shape=diamond, label="¿Cambió el estado\ndel turno?", fillcolor="#FEF9C3", color="#CA8A04"];
+ h [label="Estado = called\nAviso visual + vibración + puesto asignado", fillcolor="#FFEDD5", color="#EA580C"];
+ i [label="Atendido / ausente / cancelado\nPantalla final (+ opción de nuevo turno)", fillcolor="#DCFCE7", color="#16A34A"];
+ k [label="Cancelar mi turno (opcional)", fillcolor="#F1F5F9", color="#64748B"];
+ s->a->b->d1; d1->x [label="no"]; d1->c [label="sí"]; c->d2; d2->r [label="sí"]; d2->e [label="no"]; r->f; e->f; f->g->d3;
+ d3->g [label="no, sigue esperando"]; d3->h [label="called"]; h->i; d3->i [label="otro final"]; f->k [style=dashed]; k->i [style=dashed];
+}

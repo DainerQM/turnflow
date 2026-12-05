@@ -1,0 +1,15 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.35;
+ a [label="POST /operator/stations/{id}/call-next"];
+ b [label="Validar JWT, rol y pertenencia del puesto al negocio"];
+ c [label="BEGIN (transacción, READ COMMITTED)", fillcolor="#DBEAFE", color="#2563EB"];
+ d [label="Verificar que el puesto no tenga ya un turno called/in_service", fillcolor="#DBEAFE", color="#2563EB"];
+ e [label="SELECT id FROM tickets\nWHERE business_id=? AND status='waiting' AND service_id IN (servicios del puesto)\nORDER BY priority DESC, created_at\nFOR UPDATE SKIP LOCKED LIMIT 1", fillcolor="#DBEAFE", color="#2563EB"];
+ f [shape=diamond, label="¿Fila\nencontrada?", fillcolor="#FEF9C3", color="#CA8A04"];
+ g [label="ROLLBACK → 204 sin turnos", fillcolor="#F1F5F9", color="#64748B"];
+ h [label="Validar transición waiting→called en la máquina de estados", fillcolor="#EEF2FF"];
+ i [label="UPDATE ticket (status, station_id, called_at, version+1)\nINSERT ticket_events", fillcolor="#DBEAFE", color="#2563EB"];
+ j [label="COMMIT", fillcolor="#DBEAFE", color="#2563EB"];
+ k [label="Publicar evento ticket.called + queue.updated\n(solo después del commit)", fillcolor="#FEF3C7", color="#D97706"];
+ l [label="200 OK con el turno llamado"];
+ a->b->c->d->e->f; f->g [label="no"]; f->h [label="sí"]; h->i->j->k->l;
+}

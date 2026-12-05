@@ -1,0 +1,9 @@
+digraph G { rankdir=LR; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.8;
+ dev [label="Desarrollador\ngit push", fillcolor="#F1F5F9", color="#64748B"];
+ gh [label="GitHub\n+ GitHub Actions (CI)\nlint · tipos · pytest · vitest", fillcolor="#F1F5F9", color="#64748B"];
+ v [label="Vercel\nNext.js (frontend)", fillcolor="#DCFCE7", color="#16A34A"];
+ r [label="Render / Railway / Fly.io\nFastAPI (1 worker, WS)", fillcolor="#DCFCE7", color="#16A34A"];
+ pg [label="PostgreSQL gestionado\n(Neon / Supabase DB / Render)", shape=cylinder, fillcolor="#DBEAFE", color="#2563EB"];
+ u [label="Usuarios\nmóvil + panel", fillcolor="#ECFDF5", color="#059669"];
+ dev->gh [label="push / PR"]; gh->v [label="deploy main"]; gh->r [label="deploy main\n+ alembic upgrade head"]; r->pg [label="DATABASE_URL"]; u->v [label="HTTPS"]; u->r [label="REST + WSS"]; v->r [label="API_URL", style=dashed];
+}

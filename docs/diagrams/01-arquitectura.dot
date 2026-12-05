@@ -1,0 +1,21 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.55; nodesep=0.4;
+ subgraph cluster_c { label="Clientes"; style="rounded,dashed"; color="#94A3B8"; fontname="DejaVu Sans";
+  cli [label="Cliente final\n(móvil, sin instalar nada)\nPWA / navegador", fillcolor="#ECFDF5", color="#059669"];
+  op  [label="Operador / dueño\n(panel en tablet o PC)", fillcolor="#ECFDF5", color="#059669"]; }
+ subgraph cluster_f { label="Frontend · Next.js (Vercel)"; style="rounded"; color="#4F46E5"; fontname="DejaVu Sans";
+  pub [label="Rutas públicas\n/b/[code] · /t/[publicId]"];
+  dash [label="Panel operador\n/dashboard/*"];
+  rtc [label="Cliente de tiempo real\nWebSocket + reconexión\n+ polling de respaldo", fillcolor="#FEF3C7", color="#D97706"]; }
+ subgraph cluster_b { label="Backend · FastAPI (Render / Railway / Fly.io)"; style="rounded"; color="#4F46E5"; fontname="DejaVu Sans";
+  api [label="Capa API REST\n/api/v1/* (routers + schemas Pydantic)"];
+  ws  [label="Gateway WebSocket\n/ws/public · /ws/operator", fillcolor="#FEF3C7", color="#D97706"];
+  dom [label="Capa de dominio (services)\nmáquina de estados · cola · estimador · métricas"];
+  repo [label="Repositorios\nSQLAlchemy 2.0 async"];
+  bus [label="Connection Manager\n(salas por negocio, en memoria)", fillcolor="#FEF3C7", color="#D97706"]; }
+ db [label="PostgreSQL 16\ntransacciones · FOR UPDATE SKIP LOCKED\nCHECK / UNIQUE / índices parciales", shape=cylinder, fillcolor="#DBEAFE", color="#2563EB"];
+ cli -> pub [label="HTTPS"]; op -> dash [label="HTTPS"];
+ pub -> api [label="REST"]; dash -> api [label="REST + JWT"];
+ pub -> rtc; dash -> rtc; rtc -> ws [label="WSS", style=dashed];
+ api -> dom; dom -> repo; repo -> db [label="asyncpg"];
+ dom -> bus [label="publica eventos\n(tras commit)"]; bus -> ws; 
+}

@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+.next/
+
+# Secretos y entorno
+.env
+.env.local
+
+# Sistema y editor
+.DS_Store
+.vscode/

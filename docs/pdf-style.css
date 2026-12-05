@@ -1,0 +1,23 @@
+@page { size: A4; }
+body { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: #1E293B; margin: 0; }
+h1 { font-size: 22pt; color: #312E81; border-bottom: 3px solid #4F46E5; padding-bottom: 6px; margin-top: 0; }
+h2 { font-size: 15pt; color: #3730A3; margin-top: 26px; border-bottom: 1px solid #E2E8F0; padding-bottom: 3px; page-break-after: avoid; }
+h3 { font-size: 12pt; color: #4338CA; margin-top: 18px; page-break-after: avoid; }
+blockquote { margin: 10px 0; padding: 6px 14px; background: #EEF2FF; border-left: 4px solid #4F46E5; color: #334155; }
+blockquote p { margin: 4px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 8.8pt; page-break-inside: auto; }
+tr { page-break-inside: avoid; }
+th { background: #4F46E5; color: #fff; text-align: left; padding: 5px 7px; border: 1px solid #4338CA; }
+td { padding: 4px 7px; border: 1px solid #CBD5E1; vertical-align: top; }
+tr:nth-child(even) td { background: #F8FAFC; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.5pt; background: #F1F5F9; padding: 1px 4px; border-radius: 3px; color: #9D174D; }
+pre { background: #0F172A; color: #E2E8F0; padding: 10px 12px; border-radius: 6px; font-size: 7.6pt; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+img { max-width: 100%; display: block; margin: 12px auto; page-break-inside: avoid; }
+p > img:only-child { }
+ul, ol { padding-left: 22px; }
+li { margin: 2px 0; }
+hr { border: none; border-top: 1px solid #E2E8F0; }
+html { zoom: 1.35; }
+p { page-break-inside: avoid; }
+img { max-height: 215mm; width: auto; page-break-inside: avoid; }

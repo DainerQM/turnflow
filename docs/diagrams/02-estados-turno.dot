@@ -1,0 +1,18 @@
+digraph G { rankdir=TB; graph [fontname="DejaVu Sans", pad=0.3, bgcolor="white"]; node [fontname="DejaVu Sans", fontsize=11, style="filled,rounded", shape=box, fillcolor="#EEF2FF", color="#4F46E5", penwidth=1.3]; edge [fontname="DejaVu Sans", fontsize=9, color="#475569"]; ranksep=0.7; nodesep=0.6;
+ start [shape=circle, label="", width=0.2, fillcolor="#0F172A", color="#0F172A"];
+ waiting [label="waiting\n(en espera)", fillcolor="#FEF9C3", color="#CA8A04"];
+ called [label="called\n(llamado)", fillcolor="#FFEDD5", color="#EA580C"];
+ in_service [label="in_service\n(en atención)", fillcolor="#DBEAFE", color="#2563EB"];
+ completed [label="completed", fillcolor="#DCFCE7", color="#16A34A", shape=doubleoctagon];
+ no_show [label="no_show\n(ausente)", fillcolor="#FEE2E2", color="#DC2626", shape=doubleoctagon];
+ cancelled [label="cancelled", fillcolor="#F1F5F9", color="#64748B", shape=doubleoctagon];
+ start -> waiting [label="crear turno"];
+ waiting -> called [label="llamar siguiente\n(operador)"];
+ called -> in_service [label="iniciar atención"];
+ in_service -> completed [label="finalizar"];
+ called -> no_show [label="no se presenta\n(timeout u operador)"];
+ called -> waiting [label="reencolar\n(máx. 1 vez)", style=dashed, constraint=false];
+ waiting -> cancelled [label="cliente u operador"];
+ called -> cancelled [label="operador"];
+ in_service -> cancelled [label="operador (excepción)"];
+}
