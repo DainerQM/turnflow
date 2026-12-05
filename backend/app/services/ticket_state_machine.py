@@ -1,16 +1,6 @@
 """Máquina de estados del turno. Python puro, sin dependencias de framework."""
 
-from enum import StrEnum
-
-
-class TicketStatus(StrEnum):
-    WAITING = "waiting"
-    CALLED = "called"
-    IN_SERVICE = "in_service"
-    COMPLETED = "completed"
-    NO_SHOW = "no_show"
-    CANCELLED = "cancelled"
-
+from app.core.constants import TicketStatus
 
 MAX_REQUEUES = 1
 
