@@ -28,3 +28,12 @@ async def bump_queue_version(session: AsyncSession, business_id: uuid.UUID) -> i
         .execution_options(synchronize_session=False)
     )
     return (await session.execute(stmt)).scalar_one()
+
+
+async def get_by_code(session: AsyncSession, code: str):
+    """Busca por código corto (se guardan en mayúsculas). Devuelve la fila o None."""
+    stmt = select(
+        Business.id, Business.code, Business.name, Business.is_open,
+        Business.accepts_tickets, Business.timezone,
+    ).where(Business.code == code.strip().upper())
+    return (await session.execute(stmt)).one_or_none()

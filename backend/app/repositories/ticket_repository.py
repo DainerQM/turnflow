@@ -1,11 +1,11 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import func, select, update
+from sqlalchemy import and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import TicketStatus
-from app.models import Ticket
+from app.models import Business, Service, Station, Ticket
 
 ACTIVE = (TicketStatus.WAITING.value, TicketStatus.CALLED.value, TicketStatus.IN_SERVICE.value)
 HOLDS_STATION = (TicketStatus.CALLED.value, TicketStatus.IN_SERVICE.value)
@@ -142,3 +142,96 @@ async def update_status(
         .execution_options(synchronize_session=False)
     )
     return (await session.execute(stmt)).one()
+
+
+async def count_waiting(session: AsyncSession, *, business_id: uuid.UUID, service_date: date) -> int:
+    stmt = select(func.count()).select_from(Ticket).where(
+        Ticket.business_id == business_id,
+        Ticket.service_date == service_date,
+        Ticket.status == TicketStatus.WAITING.value,
+    )
+    return (await session.execute(stmt)).scalar_one()
+
+
+async def get_by_public_id(session: AsyncSession, public_id: str):
+    """(id, business_id, client_token, status) o None."""
+    stmt = select(Ticket.id, Ticket.business_id, Ticket.client_token, Ticket.status).where(
+        Ticket.public_id == public_id
+    )
+    return (await session.execute(stmt)).one_or_none()
+
+
+async def get_snapshot_row(session: AsyncSession, public_id: str):
+    """Todo lo necesario para pintar la pantalla del cliente, en una sola consulta."""
+    stmt = (
+        select(
+            Ticket.id,
+            Ticket.public_id,
+            Ticket.display_code,
+            Ticket.status,
+            Ticket.business_id,
+            Ticket.service_date,
+            Ticket.priority,
+            Ticket.created_at,
+            Service.id.label("service_id"),
+            Service.name.label("service_name"),
+            Station.id.label("station_id"),
+            Station.name.label("station_name"),
+            Business.queue_version,
+        )
+        .join(Service, Service.id == Ticket.service_id)
+        .join(Business, Business.id == Ticket.business_id)
+        .outerjoin(Station, Station.id == Ticket.station_id)
+        .where(Ticket.public_id == public_id)
+    )
+    return (await session.execute(stmt)).one_or_none()
+
+
+async def durations_ahead(
+    session: AsyncSession,
+    *,
+    business_id: uuid.UUID,
+    service_date: date,
+    priority: int,
+    created_at,
+    ticket_id: uuid.UUID,
+) -> list[int]:
+    """Duración promedio de cada turno en espera que va ANTES que el dado.
+
+    Usa el mismo orden que lock_next_waiting (prioridad, antigüedad, id): lo que se
+    muestra al cliente es exactamente el orden en que se llamará.
+    """
+    before = or_(
+        Ticket.priority > priority,
+        and_(Ticket.priority == priority, Ticket.created_at < created_at),
+        and_(Ticket.priority == priority, Ticket.created_at == created_at, Ticket.id < ticket_id),
+    )
+    stmt = (
+        select(Service.avg_duration_min)
+        .select_from(Service)
+        .join(Ticket, Ticket.service_id == Service.id)
+        .where(
+            Ticket.business_id == business_id,
+            Ticket.service_date == service_date,
+            Ticket.status == TicketStatus.WAITING.value,
+            before,
+        )
+    )
+    return list((await session.execute(stmt)).scalars().all())
+
+
+async def last_called_code(
+    session: AsyncSession, *, business_id: uuid.UUID, service_date: date
+) -> str | None:
+    """Código del último turno llamado hoy (el "número actual" de la pantalla)."""
+    stmt = (
+        select(Ticket.display_code)
+        .where(
+            Ticket.business_id == business_id,
+            Ticket.service_date == service_date,
+            Ticket.called_at.is_not(None),
+        )
+        .order_by(Ticket.called_at.desc(), Ticket.id)
+        .limit(1)
+    )
+    return (await session.execute(stmt)).scalar_one_or_none()

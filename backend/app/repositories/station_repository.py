@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Station, StationService
@@ -41,3 +41,11 @@ async def release_if_busy(session: AsyncSession, station_id: uuid.UUID) -> None:
         .values(status="available")
         .execution_options(synchronize_session=False)
     )
+
+
+async def count_serving(session: AsyncSession, business_id: uuid.UUID) -> int:
+    """Puestos que están atendiendo o pueden atender (no pausados ni offline)."""
+    stmt = select(func.count()).select_from(Station).where(
+        Station.business_id == business_id, Station.status.in_(["available", "busy"])
+    )
+    return (await session.execute(stmt)).scalar_one()

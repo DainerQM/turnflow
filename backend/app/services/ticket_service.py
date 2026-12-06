@@ -8,12 +8,14 @@ from datetime import date, datetime
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.core.constants import ActorType, StationStatus, TicketStatus
 from app.core.exceptions import (
     ActionNotAllowedError,
     AlreadyHasActiveTicketError,
     BusinessClosedError,
     BusinessNotFoundError,
+    InvalidClientTokenError,
     ServiceNotFoundError,
     StationBusyError,
     StationNotFoundError,
@@ -210,9 +212,11 @@ async def _transition(
     if ticket is None:
         raise TicketNotFoundError()
 
+    # Primero la máquina de estados (¿es posible?), después quién lo pide (¿se le permite?).
+    # Así un turno ya terminado siempre responde "transición inválida", sea quien sea.
+    validate_transition(ticket.status, target, requeue_count=ticket.requeue_count)
     if only_from is not None and TicketStatus(ticket.status) not in only_from:
         raise ActionNotAllowedError(f"Con el turno en estado {ticket.status} no se permite esta acción")
-    validate_transition(ticket.status, target, requeue_count=ticket.requeue_count)
 
     updated = await ticket_repository.update_status(
         session, ticket_id=ticket_id, status=target.value, stamp=stamp, requeue=requeue
@@ -296,4 +300,44 @@ async def cancel_ticket(
         session, business_id=business_id, ticket_id=ticket_id,
         target=TicketStatus.CANCELLED, actor_type=actor_type, actor_id=actor_id,
         stamp="finished_at", release_station=True, only_from=only_from,
+    )
+
+
+async def take_ticket(
+    session: AsyncSession,
+    *,
+    business_code: str,
+    service_id: uuid.UUID,
+    client_name: str,
+    client_token: str,
+) -> CreatedTicket:
+    """Toma de turno desde el código público del local (usa el día de SU zona horaria)."""
+    business = await business_repository.get_by_code(session, business_code)
+    if business is None:
+        raise BusinessNotFoundError()
+    return await create_ticket(
+        session,
+        business_id=business.id,
+        service_id=service_id,
+        client_name=client_name,
+        client_token=client_token,
+        service_date=local_today(business.timezone),
+    )
+
+
+async def cancel_by_client(
+    session: AsyncSession, *, public_id: str, client_token: str
+) -> TicketUpdate:
+    """El cliente cancela su turno. Solo si presenta el mismo token con el que lo tomó."""
+    ticket = await ticket_repository.get_by_public_id(session, public_id)
+    if ticket is None:
+        raise TicketNotFoundError()
+    # compare_digest: tiempo constante, no filtra el token por diferencias de tiempo
+    if not secrets.compare_digest(ticket.client_token.encode(), client_token.encode()):
+        raise InvalidClientTokenError()
+    return await cancel_ticket(
+        session,
+        business_id=ticket.business_id,
+        ticket_id=ticket.id,
+        actor_type=ActorType.CLIENT,
     )

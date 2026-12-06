@@ -54,3 +54,8 @@ class TicketNotFoundError(NotFoundError):
 
 class ActionNotAllowedError(ConflictError):
     code = "action_not_allowed"
+
+
+class InvalidClientTokenError(AppError):
+    code = "invalid_client_token"
+    status_code = 403
