@@ -235,3 +235,34 @@ async def last_called_code(
         .limit(1)
     )
     return (await session.execute(stmt)).scalar_one_or_none()
+
+
+async def list_for_operator(
+    session: AsyncSession, *, business_id: uuid.UUID, service_date: date, statuses: list[str]
+):
+    """Turnos con los datos que SOLO ve el personal (nombre del cliente), en orden de llamado."""
+    stmt = (
+        select(
+            Ticket.id,
+            Ticket.display_code,
+            Ticket.status,
+            Ticket.client_name,
+            Ticket.priority,
+            Ticket.requeue_count,
+            Ticket.created_at,
+            Ticket.called_at,
+            Ticket.started_at,
+            Service.name.label("service_name"),
+            Station.id.label("station_id"),
+            Station.name.label("station_name"),
+        )
+        .join(Service, Service.id == Ticket.service_id)
+        .outerjoin(Station, Station.id == Ticket.station_id)
+        .where(
+            Ticket.business_id == business_id,
+            Ticket.service_date == service_date,
+            Ticket.status.in_(statuses),
+        )
+        .order_by(Ticket.priority.desc(), Ticket.created_at, Ticket.id)
+    )
+    return (await session.execute(stmt)).all()

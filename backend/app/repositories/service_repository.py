@@ -23,3 +23,23 @@ async def list_active(session: AsyncSession, business_id: uuid.UUID):
         .order_by(Service.prefix)
     )
     return (await session.execute(stmt)).all()
+
+
+async def list_all(session: AsyncSession, business_id: uuid.UUID):
+    stmt = (
+        select(Service.id, Service.name, Service.prefix, Service.avg_duration_min, Service.is_active)
+        .where(Service.business_id == business_id)
+        .order_by(Service.prefix)
+    )
+    return (await session.execute(stmt)).all()
+
+
+async def insert(
+    session: AsyncSession, *, business_id: uuid.UUID, name: str, prefix: str, avg_duration_min: int
+) -> Service:
+    service = Service(
+        business_id=business_id, name=name, prefix=prefix, avg_duration_min=avg_duration_min
+    )
+    session.add(service)
+    await session.flush()
+    return service
