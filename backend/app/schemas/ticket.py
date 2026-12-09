@@ -1,9 +1,12 @@
 import uuid
+from datetime import datetime
 from typing import Annotated
 
 from pydantic import BaseModel, StringConstraints
 
 from app.core.constants import TicketStatus
+from app.schemas.business import BusinessState
+from app.schemas.station import StationOut
 
 # El dispositivo genera su identificador (aleatorio, largo) y lo guarda en el navegador.
 ClientToken = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{16,64}$")]
@@ -41,4 +44,39 @@ class TicketSnapshot(BaseModel):
     current_number: str | None
     ahead: int
     estimated_wait_min: int | None
+    version: int
+
+
+class TicketActionOut(BaseModel):
+    """Resultado de una acción del operador sobre un turno."""
+
+    ticket_id: uuid.UUID
+    display_code: str
+    status: TicketStatus
+    station_id: uuid.UUID | None
+    ticket_version: int
+    queue_version: int
+
+
+class OperatorTicket(BaseModel):
+    """Un turno tal como lo ve el personal (incluye el nombre del cliente)."""
+
+    id: uuid.UUID
+    display_code: str
+    status: TicketStatus
+    client_name: str
+    service_name: str
+    priority: int
+    requeue_count: int
+    created_at: datetime
+    called_at: datetime | None
+    started_at: datetime | None
+    station: StationRef | None
+
+
+class OperatorQueue(BaseModel):
+    business: BusinessState
+    waiting: list[OperatorTicket]
+    in_progress: list[OperatorTicket]
+    stations: list[StationOut]
     version: int

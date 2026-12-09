@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
+from app.core.rate_limit import rate_limited
 from app.schemas.business import BusinessPublic
 from app.schemas.common import ErrorResponse
 from app.schemas.ticket import CancelTicketRequest, TakeTicketRequest, TicketSnapshot
@@ -24,7 +25,8 @@ async def get_business(code: str, session: AsyncSession = Depends(get_session)):
     "/businesses/{code}/tickets",
     response_model=TicketSnapshot,
     status_code=201,
-    responses=CONFLICT,
+    dependencies=[Depends(rate_limited("take-ticket", 30, 60))],
+    responses={**CONFLICT, 429: {"model": ErrorResponse}},
 )
 async def take_ticket(
     code: str, body: TakeTicketRequest, session: AsyncSession = Depends(get_session)

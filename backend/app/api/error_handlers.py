@@ -11,17 +11,24 @@ from app.services.ticket_state_machine import InvalidTransitionError
 HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
 
 
-def _response(status_code: int, code: str, message: str, details: dict | None = None):
+def _response(
+    status_code: int,
+    code: str,
+    message: str,
+    details: dict | None = None,
+    headers: dict[str, str] | None = None,
+):
     return JSONResponse(
         status_code=status_code,
         content={"error": {"code": code, "message": message, "details": details or {}}},
+        headers=headers or None,
     )
 
 
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError):
-        return _response(exc.status_code, exc.code, exc.message)
+        return _response(exc.status_code, exc.code, exc.message, headers=exc.headers)
 
     @app.exception_handler(InvalidTransitionError)
     async def handle_invalid_transition(request: Request, exc: InvalidTransitionError):
