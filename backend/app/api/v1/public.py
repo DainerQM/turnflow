@@ -5,6 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
 from app.core.rate_limit import rate_limited
+from app.realtime import publisher
+from app.realtime.events import Reason
 from app.schemas.business import BusinessPublic
 from app.schemas.common import ErrorResponse
 from app.schemas.ticket import CancelTicketRequest, TakeTicketRequest, TicketSnapshot
@@ -21,6 +23,8 @@ async def get_business(code: str, session: AsyncSession = Depends(get_session)):
     return await queue_service.get_business_public(session, code)
 
 
+# 30 por minuto por IP: holgado a propósito. En redes móviles muchas personas comparten
+# una misma IP pública, y no debemos bloquear a clientes reales de un mismo local.
 @router.post(
     "/businesses/{code}/tickets",
     response_model=TicketSnapshot,
@@ -38,7 +42,8 @@ async def take_ticket(
         client_name=body.client_name,
         client_token=body.client_token,
     )
-    await session.commit()  # primero se confirma; después se lee y (más adelante) se notifica
+    await session.commit()  # primero se confirma; después se avisa y se lee
+    await publisher.notify_by_code(session, code, Reason.TICKET_CREATED)
     return await queue_service.get_ticket_snapshot(session, created.public_id)
 
 
@@ -62,4 +67,5 @@ async def cancel_ticket(
         session, public_id=public_id, client_token=body.client_token
     )
     await session.commit()
+    await publisher.notify_by_ticket(session, public_id, Reason.TICKET_CANCELLED)
     return await queue_service.get_ticket_snapshot(session, public_id)

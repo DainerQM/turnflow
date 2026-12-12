@@ -3,6 +3,8 @@ import uuid
 from fastapi import APIRouter
 
 from app.api.deps import AnyStaff, DbSession
+from app.realtime import publisher
+from app.realtime.events import Reason
 from app.schemas.common import ErrorResponse
 from app.schemas.ticket import TicketActionOut
 from app.services import ticket_service
@@ -34,6 +36,7 @@ async def start(ticket_id: uuid.UUID, user: AnyStaff, session: DbSession):
         session, business_id=user.business_id, ticket_id=ticket_id, actor_id=user.id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_STARTED)
     return _out(update)
 
 
@@ -44,6 +47,7 @@ async def complete(ticket_id: uuid.UUID, user: AnyStaff, session: DbSession):
         session, business_id=user.business_id, ticket_id=ticket_id, actor_id=user.id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_COMPLETED)
     return _out(update)
 
 
@@ -54,6 +58,7 @@ async def no_show(ticket_id: uuid.UUID, user: AnyStaff, session: DbSession):
         session, business_id=user.business_id, ticket_id=ticket_id, actor_id=user.id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_NO_SHOW)
     return _out(update)
 
 
@@ -64,6 +69,7 @@ async def requeue(ticket_id: uuid.UUID, user: AnyStaff, session: DbSession):
         session, business_id=user.business_id, ticket_id=ticket_id, actor_id=user.id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_REQUEUED)
     return _out(update)
 
 
@@ -73,4 +79,5 @@ async def cancel(ticket_id: uuid.UUID, user: AnyStaff, session: DbSession):
         session, business_id=user.business_id, ticket_id=ticket_id, actor_id=user.id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_CANCELLED)
     return _out(update)

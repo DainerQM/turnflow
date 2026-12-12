@@ -3,6 +3,8 @@ import uuid
 from fastapi import APIRouter
 
 from app.api.deps import AnyStaff, DbSession, OwnerOnly
+from app.realtime import publisher
+from app.realtime.events import Reason
 from app.schemas.common import ErrorResponse
 from app.schemas.station import StationCreate, StationOut
 from app.services import operator_service
@@ -38,6 +40,7 @@ async def pause_station(station_id: uuid.UUID, user: AnyStaff, session: DbSessio
         session, business_id=user.business_id, station_id=station_id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.STATION_PAUSED)
     return station
 
 
@@ -47,4 +50,5 @@ async def resume_station(station_id: uuid.UUID, user: AnyStaff, session: DbSessi
         session, business_id=user.business_id, station_id=station_id
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.STATION_RESUMED)
     return station

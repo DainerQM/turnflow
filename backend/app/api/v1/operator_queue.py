@@ -4,6 +4,8 @@ from fastapi import APIRouter, Response
 
 from app.api.deps import AnyStaff, DbSession
 from app.core.constants import TicketStatus
+from app.realtime import publisher
+from app.realtime.events import Reason
 from app.schemas.common import ErrorResponse
 from app.schemas.ticket import OperatorQueue, TicketActionOut
 from app.services import operator_service
@@ -33,7 +35,8 @@ async def call_next(station_id: uuid.UUID, user: AnyStaff, session: DbSession):
     )
     await session.commit()
     if called is None:
-        return Response(status_code=204)
+        return Response(status_code=204)  # nadie esperaba: nada cambió, nada que avisar
+    await publisher.notify_business(session, user.business_id, Reason.TICKET_CALLED)
     return TicketActionOut(
         ticket_id=called.ticket_id,
         display_code=called.display_code,

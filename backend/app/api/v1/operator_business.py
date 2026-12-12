@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 
 from app.api.deps import AnyStaff, DbSession, OwnerOnly
+from app.realtime import publisher
+from app.realtime.events import Reason
 from app.schemas.auth import CreateOperatorRequest, OperatorUserOut
 from app.schemas.business import BusinessState
 from app.schemas.common import ErrorResponse
@@ -21,6 +23,7 @@ async def get_business(user: AnyStaff, session: DbSession):
 async def open_business(user: AnyStaff, session: DbSession):
     state = await operator_service.update_business_flags(session, user.business_id, is_open=True)
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.BUSINESS_OPENED)
     return state
 
 
@@ -28,6 +31,7 @@ async def open_business(user: AnyStaff, session: DbSession):
 async def close_business(user: AnyStaff, session: DbSession):
     state = await operator_service.update_business_flags(session, user.business_id, is_open=False)
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.BUSINESS_CLOSED)
     return state
 
 
@@ -38,6 +42,7 @@ async def pause_intake(user: AnyStaff, session: DbSession):
         session, user.business_id, accepts_tickets=False
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.INTAKE_PAUSED)
     return state
 
 
@@ -47,6 +52,7 @@ async def resume_intake(user: AnyStaff, session: DbSession):
         session, user.business_id, accepts_tickets=True
     )
     await session.commit()
+    await publisher.notify_business(session, user.business_id, Reason.INTAKE_RESUMED)
     return state
 
 
